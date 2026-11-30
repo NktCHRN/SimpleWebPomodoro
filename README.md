@@ -87,7 +87,7 @@ Run from the repository root:
 ```sh
 npm install
 npx playwright install   # one-time: download Playwright's browsers
-npm run lint             # check the code with ESLint
+npm run lint             # ESLint (JS), HTMLHint (HTML) and Stylelint (CSS)
 npm test                 # run all tests headless, on every browser
 npm run test:edge        # quick run on the installed Microsoft Edge (no download needed)
 npm run test:chromium    # Chromium desktop + Android only
@@ -95,7 +95,7 @@ npm run test:headed      # watch them in an Edge window
 npm run report           # open the HTML report of the last run
 ```
 
-On Windows, WebKit (and so the iPhone project) is skipped locally: Playwright's WebKit build runs the tests' fake clock far too slowly there. CI (Linux) runs every browser, retrying a failed test up to twice — a test that only passes on retry is reported as flaky.
+On Windows, WebKit (and so the iPhone project) is skipped locally: Playwright's WebKit build runs the tests' fake clock far too slowly there. The tests are not part of the CI pipeline; run them locally.
 
 Playwright starts `server.js` automatically, which serves `src/public/` on `http://127.0.0.1:4173`.
 
