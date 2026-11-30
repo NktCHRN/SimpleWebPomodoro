@@ -5,7 +5,7 @@
   const AUTO_RESET_MS = 12 * 60 * 60 * 1000; // 12 hours
   const DEFAULT_SETTINGS = { pomodoro: 25, short: 5, long: 15, cyclesBeforeLong: 4, autoStart: false, keepAwake: true, volume: 40, sound: 'marimba' };
   const MODE_NAMES = { pomodoro: 'Pomodoro', short: 'Short break', long: 'Long break' };
-var failingVar = true;
+
   // ---------- State ----------
   let settings = { ...DEFAULT_SETTINGS };
   let state = {
