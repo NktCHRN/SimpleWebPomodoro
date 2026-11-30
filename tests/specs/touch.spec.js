@@ -1,6 +1,6 @@
 // Phones: taps (touch events, no mouse) must unlock sound and drive the timer.
 // Runs in the "phone" project (Pixel 7 emulation with touch).
-const { test, expect, open, rec, ui, installMocks, SEC, MIN } = require('./helpers');
+const { test, expect, open, rec, ui, SEC, MIN } = require('./helpers');
 
 test.use({ mockConfig: { permission: 'granted', wakeLock: 'ok', audio: 'suspended' } });
 

@@ -1,0 +1,21 @@
+{
+  "name": "web-pomodoro",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Simple web Pomodoro timer",
+  "scripts": {
+    "lint": "eslint .",
+    "test": "playwright test -c tests/playwright.config.js",
+    "test:edge": "playwright test -c tests/playwright.config.js --project=edge",
+    "test:chromium": "playwright test -c tests/playwright.config.js --project=chromium --project=android",
+    "test:headed": "playwright test -c tests/playwright.config.js --project=edge --headed",
+    "report": "playwright show-report tests/playwright-report",
+    "serve": "node tests/server.js"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.14.0"
+  }
+}

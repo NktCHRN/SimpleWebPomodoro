@@ -1,7 +1,7 @@
 // Leave-page confirmation, colours, <head> metadata, assets, header sizing.
 const fs = require('fs');
 const path = require('path');
-const { test, expect, seed, open, ui, APP_DIR, SEC } = require('./helpers');
+const { test, expect, seed, open, ui, APP_DIR } = require('./helpers');
 
 test.describe('Leave-page confirmation', () => {
   test('asks to confirm closing while the timer runs', async ({ page }) => {

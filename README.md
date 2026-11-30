@@ -34,7 +34,6 @@ src/                     the app
     ├── icon.svg         square app icon (source of the PNGs)
     └── icons/           phone home-screen icons (180, 192, 512 px)
 tests/                   end-to-end tests (Playwright)
-├── package.json
 ├── playwright.config.js
 ├── server.js            tiny static server for src/public/
 └── specs/               test files
@@ -81,15 +80,22 @@ Outside `localhost`, put it behind HTTPS (e.g. a reverse proxy) — the service 
 
 ## Tests
 
-End-to-end tests use [Playwright](https://playwright.dev) with the installed **Microsoft Edge** (no browser download needed). Requires Node.js 18+.
+End-to-end tests use [Playwright](https://playwright.dev) on Chromium, Firefox and WebKit (desktop), plus Android (Pixel 7) and iPhone (iPhone 15) emulation for the layout and touch checks. Requires Node.js 20.19+.
+
+Run from the repository root:
 
 ```sh
-cd tests
 npm install
-npm test             # run all tests headless
-npm run test:headed  # watch them in a browser window
-npm run report       # open the HTML report of the last run
+npx playwright install   # one-time: download Playwright's browsers
+npm run lint             # check the code with ESLint
+npm test                 # run all tests headless, on every browser
+npm run test:edge        # quick run on the installed Microsoft Edge (no download needed)
+npm run test:chromium    # Chromium desktop + Android only
+npm run test:headed      # watch them in an Edge window
+npm run report           # open the HTML report of the last run
 ```
+
+On Windows, WebKit (and so the iPhone project) is skipped locally: Playwright's WebKit build runs the tests' fake clock far too slowly there. CI (Linux) runs every browser, retrying a failed test up to twice — a test that only passes on retry is reported as flaky.
 
 Playwright starts `server.js` automatically, which serves `src/public/` on `http://127.0.0.1:4173`.
 

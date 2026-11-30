@@ -84,11 +84,26 @@ test.describe('No duplicate alerts', () => {
   });
 });
 
-async function secondTab(context, mockConfig) {
+// { running: true }: another tab is running the timer. A new tab first shows
+// it paused, asks the open tabs (BroadcastChannel) and waits 250 ms for an
+// answer before settling on "paused". That wait runs on the fake clock but the
+// answer is a real message, so wait for it before advancing the clock —
+// otherwise, under load, the clock can skip past the 250 ms first.
+async function secondTab(context, mockConfig, { running = false } = {}) {
   const p = await context.newPage();
   await p.addInitScript(installMocks, mockConfig);
   await open(p);
+  if (running) await expect(ui(p).startStop).toHaveText('Stop');
   return p;
+}
+
+// Really close a tab. With a running timer the page asks to confirm leaving;
+// Playwright would dismiss that dialog and the page would stay open.
+async function closeTab(p) {
+  p.on('dialog', (d) => d.accept());
+  const closed = p.waitForEvent('close');
+  await p.close({ runBeforeUnload: true });
+  await closed;
 }
 
 // Playwright's fake clock advances one tab after the other, so a single long
@@ -186,7 +201,7 @@ test.describe('Several tabs stay in sync', () => {
   test('typing in one tab is not overwritten while the other tab’s timer runs', async ({ page, context, mockConfig }) => {
     await open(page);
     await ui(page).startStop.click();
-    const second = await secondTab(context, mockConfig);
+    const second = await secondTab(context, mockConfig, { running: true });
     await ui(second).settingsSummary.click();
     await ui(second).input('short').fill('9');
     await page.clock.runFor(30 * SEC); // the running tab saves every ~5 s
@@ -197,8 +212,13 @@ test.describe('Several tabs stay in sync', () => {
     await seed(page, { settings: { autoStart: true } });
     await open(page);
     await ui(page).startStop.click();
-    const second = await secondTab(context, mockConfig);
-    await page.clock.runFor(25 * MIN + 5 * MIN + 5 * SEC);
+    const second = await secondTab(context, mockConfig, { running: true });
+    // Step through both step ends together, so the tabs decide on the alert
+    // with their clocks in step (as in real time).
+    await page.clock.runFor(25 * MIN - 3 * SEC);
+    await advanceTogether(page, 8 * SEC);         // pomodoro → short break (25:00)
+    await page.clock.runFor(4 * MIN + 52 * SEC);
+    await advanceTogether(page, 8 * SEC);         // short break → pomodoro (30:00)
     const a = await alertsOf(page);
     const b = await alertsOf(second);
     expect({ notes: a.notes + b.notes, sounds: a.sounds + b.sounds }).toEqual({ notes: 2, sounds: 2 });
@@ -209,7 +229,7 @@ test.describe('Several tabs stay in sync', () => {
   test('reloading one tab while another is open keeps the timer running', async ({ page, context, mockConfig }) => {
     await open(page);
     await ui(page).startStop.click();
-    const second = await secondTab(context, mockConfig);
+    const second = await secondTab(context, mockConfig, { running: true });
     await page.clock.runFor(1 * MIN);
     await second.reload();
     await expect(ui(second).startStop).toHaveText('Stop');
@@ -223,9 +243,8 @@ test.describe('Several tabs stay in sync', () => {
     await open(page);
     await ui(page).startStop.click();
     await page.clock.runFor(1 * MIN);
-    const second = await secondTab(context, mockConfig);
+    const second = await secondTab(context, mockConfig, { running: true });
     await page.clock.runFor(2 * SEC);
-    await expect(ui(second).startStop).toHaveText('Stop');
     await expect(ui(second).timer).toHaveText('23:58');
     await expect(ui(page).startStop).toHaveText('Stop');
   });
@@ -233,10 +252,10 @@ test.describe('Several tabs stay in sync', () => {
   test('closing all tabs and opening one again: paused where it was', async ({ page, context, mockConfig }) => {
     await open(page);
     await ui(page).startStop.click();
-    const second = await secondTab(context, mockConfig);
+    const second = await secondTab(context, mockConfig, { running: true });
     await page.clock.runFor(5 * MIN);
     await second.close();
-    await page.close({ runBeforeUnload: true });
+    await closeTab(page);
     const again = await context.newPage();
     await again.addInitScript(installMocks, mockConfig);
     await open(again);
