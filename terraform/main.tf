@@ -25,4 +25,3 @@ resource "aws_instance" "lab2_app_server" {
     Name = "Lab2 Instance Nikita"
   }
 }
-
