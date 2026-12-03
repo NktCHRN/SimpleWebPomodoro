@@ -1,12 +1,16 @@
 name: Terraform CD
 
+# Runs after Terraform CI finishes on master (CI already filters on terraform/
+# changes). Note: GitHub always uses the copy of this file on the default branch
+# for workflow_run, so edits here take effect only once merged into master.
 on:
-  push:
+  workflow_run:
+    workflows:
+      - Terraform CI
+    types:
+      - completed
     branches:
       - master
-    paths:
-      - terraform/**
-      - .github/workflows/terraform-cd.yml
   workflow_dispatch:
 
 permissions:
@@ -23,6 +27,8 @@ env:
   TF_INPUT: "false"
   TF_PLUGIN_CACHE_DIR: ${{ github.workspace }}/.terraform-plugin-cache
   AWS_REGION: eu-central-1
+  # Deploy exactly the commit CI validated; for manual runs, the selected ref.
+  DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
 
 defaults:
   run:
@@ -30,10 +36,19 @@ defaults:
 
 jobs:
   plan:
+    # Manual runs always proceed. Automatic runs only after a successful CI run
+    # triggered by a push (a fork PR from a branch named "master" would
+    # otherwise pass the branches filter too).
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          ref: ${{ env.DEPLOY_SHA }}
 
       - name: Set up Terraform
         uses: hashicorp/setup-terraform@v4
@@ -88,6 +103,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          ref: ${{ env.DEPLOY_SHA }}
 
       - name: Set up Terraform
         uses: hashicorp/setup-terraform@v4
