@@ -1,6 +1,15 @@
 #!/bin/bash
 set -euxo pipefail
 
+# Create 1G swapfile
+if [ ! -f /swapfile ]; then
+  fallocate -l 1G /swapfile || dd if=/dev/zero of=/swapfile bs=1M count=1024
+  chmod 600 /swapfile
+  mkswap /swapfile
+  swapon /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
 # Install Docker
 apt-get update
 apt-get install -y --no-install-recommends \
